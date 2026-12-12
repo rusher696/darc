@@ -1,0 +1,23 @@
+basic keywords:
+out x -> print x
+assign x y -> x = y
+eqg -> >=
+eqs -> <=
+eq = ==
+neq = !=
+
+lexer: letter by letter:
+"assign x 10"
+a | pass, alphanumeric or "_", buffer append
+s | pass, buffer append
+s | pass, buffer append
+i | pass, buffer append
+g | pass, buffer append
+n | pass, buffer append
+  | not alphanumeric or "_", no append
+buffer = ["a", "s", "s", "i", "g", "n"]
+joined = "assign"
+is joined in keywords or any functions?
+yes
+
+bit out of date, might fix next commit
