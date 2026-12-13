@@ -3,6 +3,8 @@ OPERATORS = ["eqg", "eqs", "eq", "neq"]
 MEMORY = {}
 script = "assign x 10"
 tokens = []
+SEPARATORS = [" ", ";", "\n"]
+COMMENT_FLAGS = ["$", "#", "~", "/"]
 INSTS = {
     "assign": 
         {
@@ -33,9 +35,18 @@ INSTS = {
 def gettokens(script):
     buffer = []
     tokens = []
-
+    in_comment = False
     for character in script + " ":
-        if character.isalnum() or character == "_":
+        if character in COMMENT_FLAGS:
+            if buffer:
+                tokens.append("".join(buffer))
+                buffer = []
+            in_comment = True
+        if character == "\n":
+            in_comment = False
+        if in_comment:
+            continue
+        if not character in SEPARATORS:
             buffer.append(character)
         elif buffer:
             tokens.append("".join(buffer))
@@ -66,17 +77,13 @@ def darc(script):
         for k, offee in instruction["inputs"].items():
             args[k] = tokens[ptr + offee]
         instruction["func"](**args)
+        print(tokens)
         if "outOutput" in MEMORY:
             output += MEMORY.pop("outOutput")
         ptr += instruction["adv"]
     return output
 
 script = """
-assign x 10
-assign y 9
-out x
-out y
-assign z 11
-out z
+assign x 10; out x / assigns x to 10 and outputs it
 """
 print(darc(script))
