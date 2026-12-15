@@ -1,1 +1,83 @@
-# darc
+# About Darc
+Darc is a high-level programming language, mainly consisting of 2 functions (out and assign), 5 data types, 4 errors, and hundreds of lines of code.
+Currently Darc is still in progress, but it works. I am not mad about that.
+
+## Requirements
+
+- Python 3.12 or newer (developed using Python 3.15).
+- No external libraries or dependencies.
+- A text editor and a terminal.
+## How the lexer works
+How the lexer works is pretty much, it reads each letter, asks "is it in the list of separators", and if not, it adds that to the buffer, if so, it joins the buffer and then adds that as a token!
+
+## How we check the difference between a and "a"
+We use a function just checking "Is this an integer? Is it a float? Is it a string literal? Is it a boolean? Is it null?" and returns the appropriate result.
+
+## Example scripts:
+
+### Example functional script:
+
+```
+assign x "Hello, world!" # assign x to hello world
+out x
+assign x "Goodbye, moon!" ~ customisable comment flags!
+out x
+assign y 10
+out y
+```
+#### Expected output:<br>
+Hello, world!<br>
+Goodbye, moon!<br>
+10
+
+### Example faulty scripts:
+
+#### 1. (DarcMissingArgument)
+
+```
+assign x
+out x
+```
+
+#### 2. (DarcUndefinedVar)
+
+```
+out x
+```
+
+#### 3. (DarcUndefinedFunc)
+
+```
+hello out
+```
+
+#### 4. (DarcUnterminatedString)
+
+```
+out "hello
+```
+
+#### 5. (DarcUndefinedVar)
+
+```
+assign greeting "hello"
+out x
+```
+
+## Installation & execution instructions 
+First, download the .zip file (Code Tab > Code > Download ZIP)<br>
+Unpack the .zip, it should be in your Downloads folder by default.<br>
+Now open darc.py in Visual Studio Code, Notepad++, any text/code editor you use.<br>
+Change the "script" variable near the bottom of the .py file to the script you would like to execute.<br>
+Run the script, either with ```python darc.py```, ```py darc.py```, Visual Studio Code's built in run tool, whatever you would like however make sure the terminal is opened in the extracted folder.<br>
+Now it should've executed! The output should be in the terminal.
+
+## Links!
+[Contribution Guidelines](CONTRIBUTING.md)<br>
+[MIT License](LICENSE)<br>
+[Source Code](darc.py)<br>
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Release](https://img.shields.io/github/v/release/rusher696/darc)<br>
+![Stars](https://img.shields.io/github/stars/rusher696/darc)
+[![YouTube](https://img.shields.io/badge/YouTube-Subscribe-red?logo=youtube&logoColor=white)](https://youtube.com/@computerstuff-wwin10)
