@@ -145,6 +145,7 @@ def gettokens(script):
         if character in COMMENT_FLAGS: # is the current character in COMMENT_FLAGS
             if buffer:
                 # save half-born token
+                if "".join(buffer) == "EOF": return tokens
                 buffer, tokens = appendtotokens(buffer, tokens)
             in_comment = True 
             continue
@@ -154,6 +155,7 @@ def gettokens(script):
 
         elif buffer: # if separator and buffer because we already established that it is a seperator if it wasn't it wouldn't reach this statement and ins-
             # -tead would've gone to the statement above (not seperator)
+            if "".join(buffer) == "EOF": return tokens # check if EOF like before
             buffer, tokens = appendtotokens(buffer, tokens) # make token with joined buffer and clear
 
     if in_string:
@@ -207,7 +209,11 @@ def darc(script):
     return output
 
 script = """
-out "hello world
+out "hello world"
+out "EOF"
+# EOF
+EOF#comment
+out "hello world 2"
 """
 
 try: print(darc(script)) # run script

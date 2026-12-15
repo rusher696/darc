@@ -51,6 +51,7 @@ INSTS = {
 i havent used eof once btw
 might next commit - v0.0.2
 might next commit - v0.1.0
+it happened this commit - v0.1.2
 
 also we just store false, true, and null as False, True, and None in python then we use a function to convert it to false, true, and null
 planning next few updates maybe one will be operators - planning arith around v0.2.0
