@@ -29,11 +29,37 @@ INSTS = {
             "adv": 2
         },
     "EOF": {
-        # "adv": 5 # eof taking that one big step for instruction kind
-        "adv": 0 # eof in a wheelchair more accurate
+        # "adv": 5 # position 5
+        "adv": 0 # I was originally planning for a static position. Then I realised you need to advance.
     }
     
 }
+
+class DarcError(Exception):
+    pass # more functionality later
+
+class DarcUndefined(DarcError):
+    pass # ^
+
+class DarcUndefinedVar(DarcUndefined):
+    pass # ^
+
+class DarcUndefinedFunc(DarcUndefined):
+    pass # ^
+
+class DarcFuncs(DarcError):
+    pass # ^
+
+class DarcMissingArgument(DarcFuncs):
+    pass # ^
+
+class DarcStrings(DarcError):
+    pass # ^
+
+class DarcUnterminatedString(DarcStrings):
+    pass # ^
+
+# same as the above as the above as the above as the above as the above...
 
 def appendtotokens(buffer, tokens):
     if buffer:
@@ -42,7 +68,6 @@ def appendtotokens(buffer, tokens):
     return buffer, tokens
 
 def resolve(token): # this function is a blessing
-    # except every action comes with pain aka many try-except blocks as you'll see very soon
 
     if token.startswith('"') and token.endswith('"'):
         return token[1:-1]
@@ -57,8 +82,6 @@ def resolve(token): # this function is a blessing
         return True
     
     # cannot do else, because it would interpret anything not a string literal or variable as a True
-    # also no elif needed unless somehow the token is true and false
-    # like quantum bits
 
     if token == "null":
         return None
@@ -69,10 +92,11 @@ def resolve(token): # this function is a blessing
     try: return float(token) # 2
     except ValueError: pass
 
-    return token
+    # wasn't so bad
 
-# i was about to do else: return token there but thats redundant
-# am healing
+    raise DarcUndefinedVar(f"'{token}' was not defined at runtime")
+
+# else: return token is redundant. Refused.
 
 def outformat(token):
     if token is True: return "true"
@@ -97,10 +121,10 @@ def gettokens(script):
         if in_string:
             # tokens.append("".join buffer) is so repetitive i should make a function - 8:29PM 13 Dec 2026
             # soooo... - 8:32PM 13 Dec 2026
-            if not character in STRING_FLAGS:
-                buffer.append(character)
-            else:
-                buffer.append(character) # no discrimination if string flag or not :v)
+            buffer.append(character)
+            if character in STRING_FLAGS:
+                # Both append. Will put buffer.append() in in_string.
+                # I said this before deleting if character not in STRING_FLAGS for context. Redundacy
                 buffer, tokens = appendtotokens(buffer, tokens)
                 in_string = False
             continue
@@ -112,10 +136,11 @@ def gettokens(script):
             continue
 
         if character == "\n":
-            in_string = False # i have no idea if i can put it into the previous if character == newline but i won't try it
-            # i just pressed tab instead of enter to make a newline - 8:51PM 13 Dec 2026    
+            in_string = False # I have no idea if I can put it into the previous if character == newline but I won't try it.
+            # I just pressed tab instead of enter to make a newline - 8:51PM 13 Dec 2026    
 
         # i know string code is redundant but a wise man once said "if it works don't touch it"
+        # not as much anymore actually that was 2 days ago as of 2 days after - Quote of the year
 
         if character in COMMENT_FLAGS: # is the current character in COMMENT_FLAGS
             if buffer:
@@ -124,15 +149,15 @@ def gettokens(script):
             in_comment = True 
             continue
 
-        if not character in SEPARATORS: # if character is normal guy (not seperator)
-            buffer.append(character) # we put him with team
+        if not character in SEPARATORS: # not separator:
+            buffer.append(character) # append
 
-        elif buffer: # if bad guy and team (seperator and buffer)
-            buffer, tokens = appendtotokens(buffer, tokens) # we join team and make another (join the buffer to make a token then clear)
+        elif buffer: # if separator and buffer because we already established that it is a seperator if it wasn't it wouldn't reach this statement and ins-
+            # -tead would've gone to the statement above (not seperator)
+            buffer, tokens = appendtotokens(buffer, tokens) # make token with joined buffer and clear
 
-        else: # if bad guy but no team (no buffer but seperator)
-            continue # next day (continue to next iteration)
-
+    if in_string:
+        raise DarcUnterminatedString(f"Unterminated string '{"".join(buffer)}'")
     return tokens
 
 def assign(k, v):
@@ -158,37 +183,35 @@ def out(x):
     # {"9": 4} IN THE MEMORY DICT AFTER DOING OUT 4 AFTER OUT 9 NOW IT STAYS AS THE VARIABLE NAME STORED IN THE OUTPUTS DICTIONARY
 
 def darc(script):
-    tokens = gettokens(script) # get teams...
-    ptr = 0 # get your middle finger
+    tokens = gettokens(script) # get the tokens
+    ptr = 0 # set up pointer
     output = "" # diy terminal?
     while ptr < len(tokens):
-        pointed_token = tokens[ptr] # you give someone the finger
-        instruction = INSTS[pointed_token] # you read their brains
+        pointed_token = tokens[ptr] # just what token is at the pointer's index
+        if pointed_token not in INSTS:
+            raise DarcUndefinedFunc(f"'{pointed_token}' was not defined at runtime") # undefined function handling
+
+        instruction = INSTS[pointed_token] # get specific instruction
+        needed_args = len(instruction["inputs"])
         args = {}
-        for k, offee in instruction["inputs"].items(): # slurp
-            args[k] = tokens[ptr + offee] # the arguments are simply just the offset of where to find the arguments and the middle finger
-        instruction["func"](**args) # call the function with args, i hate assigning a variable to a function then doing variable(args)
-        print(tokens) # debug print for all my devs out there
-        if "outOutput" in MEMORY: # repititititititititition
+        for k, offee in instruction["inputs"].items():
+            offset_ptr = ptr + offee
+            if offset_ptr >= len(tokens): raise DarcMissingArgument(f"'{pointed_token}' missing {needed_args - (len(tokens) - ptr - 1)} argument(s)")
+            args[k] = tokens[offset_ptr]
+
+        instruction["func"](**args) # Call the function assigned to the token 
+        # print(tokens) # uncomment if you would like to see tokens
+        if "outOutput" in MEMORY: # outOutput sucked as a name
             output += MEMORY.pop("outOutput") # .pop not only gives us the stored value but also removes it so i can do out 10 out 11 without it becoming 10 1011
-        ptr += instruction["adv"] # advance by however many the guy's brain says
+        ptr += instruction["adv"] # advance by whatever the instruction says to
     return output
 
 script = """
-out 10 # comment
-assign x "hi"
-assign y x
-out y
-out x
-assign y 11
-out y
-assign y null
-out y
-assign z 3.14
-out z
-assign a true
-assign b false
-out a
-out b
+out "hello world
 """
-print(darc(script)) # not diy terminal :(
+
+try: print(darc(script)) # run script
+except DarcError as e: print(f"""
+    [Darc encountered a problem with your script]
+    {type(e).__name__}: {str(e)}
+    """)

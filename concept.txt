@@ -54,3 +54,12 @@ might next commit - v0.1.0
 
 also we just store false, true, and null as False, True, and None in python then we use a function to convert it to false, true, and null
 planning next few updates maybe one will be operators - planning arith around v0.2.0
+
+we inherit Exception for our classes
+DarcError: inherits python Exception class
+DarcFuncs: inherits DarcError
+DarcStrings: inherits DarcError
+DarcUndefined: inherits DarcError
+DarcMissingArgument: inherits DarcFuncs
+DarcUndefinedFunc: inherits DarcUndefined
+DarcUndefinedVar: inherits DarcUndefined
