@@ -6,7 +6,7 @@ tokens = []
 SEPARATORS = [" ", ";", "\n"]
 COMMENT_FLAGS = ["$", "#", "~"]
 STRING_FLAGS = ['"']
-ARITH_OPS = ["+", "*", "/", "-"]
+ARITH_OPS = ["+", "*", "/", "-", "**", "//", "^"]
 INSTS = {
     "assign": 
         {
@@ -80,6 +80,15 @@ class DarcDivisionByZero(DarcArithmetic):
 class DarcBadOperandArguments(DarcArithmetic):
     pass
 
+class DarcXORFloats(DarcArithmetic):
+    pass
+
+class DarcZeroToNegativePower(DarcArithmetic):
+    pass
+
+class DarcComplexResult(DarcArithmetic):
+    pass
+
 # same as the above as the above as the above as the above as the above...
 
 def appendtotokens(buffer, tokens):
@@ -94,9 +103,9 @@ def evaluate(expression):
 
     while i < len(expression):
         if expression[i] == "-" and (i == 0 or expression[i-1] in ARITH_OPS):
-            if i+1 >= len(expression): raise DarcBadOperandArguments(f"Invalid expression {" ".join(expression)}")
+            if i+1 >= len(expression): raise DarcBadOperandArguments(f"Invalid expression: {" ".join(expression)}")
             try: float(expression[i+1])
-            except ValueError: raise DarcBadOperandArguments(f"Invalid expression {" ".join(expression)}")
+            except ValueError: raise DarcBadOperandArguments(f"Invalid expression: {" ".join(expression)}")
             processed_tokens.append(expression[i] + expression[i+1])
             i += 2
         else:
@@ -109,7 +118,7 @@ def evaluate(expression):
         return resolve(expression[0])
 
     if len(expression) != 3:
-        raise DarcBadOperandArguments(f"Invalid expression {" ".join(expression)}")
+        raise DarcBadOperandArguments(f"Invalid expression: {" ".join(expression)}")
 
 
     l, o, r = expression
@@ -118,17 +127,28 @@ def evaluate(expression):
     if l is None: l = 0
     if r is None: r = 0
 
-    if type(l) not in (bool, int, float): raise DarcBadOperandArguments(f"{l} {o} {r} is not a valid expression.")
-    if type(r) not in (bool, int, float): raise DarcBadOperandArguments(f"{l} {o} {r} is not a valid expression.")
+    if type(l) not in (bool, int, float): raise DarcBadOperandArguments(f"{" ".join(expression)} is not a valid expression.")
+    if type(r) not in (bool, int, float): raise DarcBadOperandArguments(f"{" ".join(expression)} is not a valid expression.")
 
     if o not in ARITH_OPS: raise DarcUnknownOperand(f"{o} is not a valid operand") # i love doing single-line if statements
-    if o == "/" and r == 0: raise DarcDivisionByZero("Division by zero")
+    if (o == "/" or o == "//") and r == 0: raise DarcDivisionByZero("Division by zero")
 
-    # (pe)mdas
-    if o == "*": return l * r
-    if o == "/": return l / r
-    if o == "+": return l + r
-    if o == "-": return l - r
+    if o == "^" and type(l) not in (bool, int): raise DarcXORFloats(f"Inputted floats into XOR in '{" ".join(expression)}'")
+    if o == "^" and type(r) not in (bool, int): raise DarcXORFloats(f"Inputted floats into XOR in '{" ".join(expression)}'")
+
+    if o == "**" and l == 0 and r < 0: raise DarcZeroToNegativePower(f"Zero was exponentiated by {r} in '{" ".join(expression)}'")
+
+    # ~~(pe)mdas~~ (p)emddasx
+    if o == "**": result =  l ** r
+    if o == "*": result = l * r
+    if o == "/": result = l / r
+    if o == "//": result = l // r
+    if o == "+": result = l + r
+    if o == "-": result = l - r
+    if o == "^": result = l ^ r
+
+    if type(result) == complex: raise DarcComplexResult(f"{" ".join(expression)} returned {result}")
+    return result
 
 def resolve(token): # this function is a blessing
     if token.startswith('"') and token.endswith('"'):
@@ -171,10 +191,13 @@ def outformat(token):
 def gettokens(script):
     buffer = []
     tokens = []
+    ptr = 0
     in_comment = False
     in_string = False
-    for character in script + " ":
+    script += " "
+    while ptr < len(script):
 
+        character = script[ptr]; ptr += 1
 
         if character == "\n":
             in_comment = False
@@ -216,13 +239,19 @@ def gettokens(script):
             in_comment = True 
             continue
 
-
-
-        if character in ARITH_OPS:
+        full_op = ""
+        if ptr < len(script): full_op = character + script[ptr]
+        if full_op in ARITH_OPS:
+            if "".join(buffer) == "EOF": return tokens # repitition?
+            buffer, tokens = appendtotokens(buffer, tokens)
+            tokens.append(full_op)
+            ptr += 1
+            continue
+        elif character in ARITH_OPS:
             if "".join(buffer) == "EOF": return tokens # repitition?
             buffer, tokens = appendtotokens(buffer, tokens)
             tokens.append(character)
-            continue
+            continue            
 
 
 
@@ -289,23 +318,29 @@ def darc(script):
                 args[k] = tokens[offset_ptr]
 
         instruction["func"](**args) # Call the function assigned to the token 
-        print(tokens) # uncomment if you would like to see tokens
+        # print(tokens) # uncomment if you would like to see tokens
         if "outOutput" in MEMORY: # outOutput sucked as a name
             output += MEMORY.pop("outOutput") # .pop not only gives us the stored value but also removes it so i can do out 10 out 11 without it becoming 10 1011
         ptr = offset_ptr # assign ptr to the offset pointer
     return output
 
 script = """
-assign x 5
-assign y x*x
-assign z y*y
-assign a z*z
-assign b a*a
+assign x "Hello, world!" # assign x to hello world
 out x
+assign x "Goodbye, moon!" ~ customisable comment flags!
+out x
+assign y 10
 out y
-out z
-out a
-out b
+assign x 1
+assign y 0
+out x^y
+out x**y
+assign y 10
+out x//y
+out x/y
+assign x x*y
+out x*x
+out x
 """
 
 try: print(darc(script)) # run script

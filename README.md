@@ -1,5 +1,5 @@
 # About Darc
-Darc is a high-level programming language, mainly consisting of 2 functions (out and assign), 5 data types, 4 errors, and hundreds of lines of code.
+Darc is a high-level programming language, mainly consisting of 2 functions (out and assign), 5 data types, 1 overall error class, 4 parent classes inside that 1 overall class, 9 individual exceptions, and hundreds of lines of code.
 Currently Darc is still in progress, but it works. I am not mad about that.
 
 ## Requirements
@@ -7,8 +7,9 @@ Currently Darc is still in progress, but it works. I am not mad about that.
 - Python 3.12 or newer (developed using Python 3.15).
 - No external libraries or dependencies.
 - A text editor and a terminal.
+
 ## How the lexer works
-How the lexer works is pretty much, it reads each letter, asks "is it in the list of separators", and if not, it adds that to the buffer, if so, it joins the buffer and then adds that as a token!
+How the lexer works is pretty much, it reads each letter, asks "is it in the list of separators", and if not, it adds that to the buffer, if so, it joins the buffer and then adds that as a token! We also look ahead by checking the character one ahead and joining it then checking if those joined characters are an arithmetic operator. If so we append both characters as one token to the token list and advance the pointer so it doesn't read the second character again. Otherwise, we check if it's an arithmetic operator at all and then pretty much do the same thing.
 
 ## How we check the difference between a and "a"
 We use a function just checking "Is this an integer? Is it a float? Is it a string literal? Is it a boolean? Is it null?" and returns the appropriate result.
@@ -24,11 +25,31 @@ assign x "Goodbye, moon!" ~ customisable comment flags!
 out x
 assign y 10
 out y
+assign x 1
+assign y 0
+out x^y
+out x**y
+assign y 10
+out x//y
+out x/y
+assign x x*y
+out x*x
+out x
 ```
-#### Expected output:<br>
-Hello, world!<br>
-Goodbye, moon!<br>
+
+#### Expected output:
+
+```
+Hello, world!
+Goodbye, moon!
 10
+1
+1
+0
+0.1
+100
+10
+```
 
 ### Example faulty scripts:
 
@@ -63,6 +84,42 @@ out "hello
 assign greeting "hello"
 out x
 ```
+
+#### 6. (DarcZeroToNegativePower)
+
+```
+assign x 0
+assign y -1
+out x**y
+```
+
+#### 7. (DarcXORFloats)
+
+```
+assign x 1
+assign y 0.5
+out x^y
+```
+
+#### 8. (DarcDivisionByZero)
+
+```
+assign x 0
+assign y 1
+out x/y
+out y/x
+```
+
+Quiz: Answer which line it errors at without running the script!
+
+#### 9. (DarcComplexResult)
+
+```
+assign x -4
+assign y 0.5
+out x**y
+```
+
 
 ## Installation & execution instructions 
 - First, download the .zip file (Code Tab > Code > Download ZIP)<br>
