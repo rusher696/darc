@@ -1,11 +1,12 @@
 KEYWORDS = ["out", "assign"]
-OPERATORS = ["eqg", "eqs", "eq", "neq"]
+# OPERATORS = ["eqg", "eqs", "eq", "neq"]
 MEMORY = {}
 script = "assign x 10"
 tokens = []
 SEPARATORS = [" ", ";", "\n"]
-COMMENT_FLAGS = ["$", "#", "~", "/"]
+COMMENT_FLAGS = ["$", "#", "~"]
 STRING_FLAGS = ['"']
+ARITH_OPS = ["+", "*", "/", "-"]
 INSTS = {
     "assign": 
         {
@@ -14,7 +15,8 @@ INSTS = {
             "k": 1,
             "v": 2
             },
-            "adv": 3
+            "adv": 3,
+        "expressions": ["v"]
         },
     "out":
         {
@@ -26,7 +28,8 @@ INSTS = {
             "x": "outOutput" # I like storing variable names in the output dict. Very controversial.
             # To my past self: frick you this design sucks
         },
-            "adv": 2
+            "adv": 2,
+        "expressions": ["x"]
         },
     "EOF": {
         # "adv": 5 # position 5
@@ -38,6 +41,8 @@ INSTS = {
 class DarcError(Exception):
     pass # more functionality later
 
+
+
 class DarcUndefined(DarcError):
     pass # ^
 
@@ -46,6 +51,8 @@ class DarcUndefinedVar(DarcUndefined):
 
 class DarcUndefinedFunc(DarcUndefined):
     pass # ^
+
+
 
 class DarcFuncs(DarcError):
     pass # ^
@@ -59,6 +66,20 @@ class DarcStrings(DarcError):
 class DarcUnterminatedString(DarcStrings):
     pass # ^
 
+
+
+class DarcArithmetic(DarcError):
+    pass # i might stop doing ^
+
+class DarcUnknownOperand(DarcArithmetic):
+    pass
+
+class DarcDivisionByZero(DarcArithmetic):
+    pass
+
+class DarcBadOperandArguments(DarcArithmetic):
+    pass
+
 # same as the above as the above as the above as the above as the above...
 
 def appendtotokens(buffer, tokens):
@@ -67,13 +88,55 @@ def appendtotokens(buffer, tokens):
         buffer = []
     return buffer, tokens
 
-def resolve(token): # this function is a blessing
+def evaluate(expression):
+    processed_tokens = []
+    i = 0
 
+    while i < len(expression):
+        if expression[i] == "-" and (i == 0 or expression[i-1] in ARITH_OPS):
+            if i+1 >= len(expression): raise DarcBadOperandArguments(f"Invalid expression {" ".join(expression)}")
+            try: float(expression[i+1])
+            except ValueError: raise DarcBadOperandArguments(f"Invalid expression {" ".join(expression)}")
+            processed_tokens.append(expression[i] + expression[i+1])
+            i += 2
+        else:
+            processed_tokens.append(expression[i])
+            i += 1
+
+    expression = processed_tokens
+
+    if len(expression) == 1:
+        return resolve(expression[0])
+
+    if len(expression) != 3:
+        raise DarcBadOperandArguments(f"Invalid expression {" ".join(expression)}")
+
+
+    l, o, r = expression
+    l, r = resolve(l), resolve(r)
+
+    if l is None: l = 0
+    if r is None: r = 0
+
+    if type(l) not in (bool, int, float): raise DarcBadOperandArguments(f"{l} {o} {r} is not a valid expression.")
+    if type(r) not in (bool, int, float): raise DarcBadOperandArguments(f"{l} {o} {r} is not a valid expression.")
+
+    if o not in ARITH_OPS: raise DarcUnknownOperand(f"{o} is not a valid operand") # i love doing single-line if statements
+    if o == "/" and r == 0: raise DarcDivisionByZero("Division by zero")
+
+    # (pe)mdas
+    if o == "*": return l * r
+    if o == "/": return l / r
+    if o == "+": return l + r
+    if o == "-": return l - r
+
+def resolve(token): # this function is a blessing
     if token.startswith('"') and token.endswith('"'):
         return token[1:-1]
     
     elif token in MEMORY:
         return MEMORY[token]
+
 
     # do booleans
     if token == "false":
@@ -85,6 +148,7 @@ def resolve(token): # this function is a blessing
 
     if token == "null":
         return None
+
 
     try: return int(token) # 1
     except ValueError: pass
@@ -142,6 +206,8 @@ def gettokens(script):
         # i know string code is redundant but a wise man once said "if it works don't touch it"
         # not as much anymore actually that was 2 days ago as of 2 days after - Quote of the year
 
+
+
         if character in COMMENT_FLAGS: # is the current character in COMMENT_FLAGS
             if buffer:
                 # save half-born token
@@ -150,24 +216,38 @@ def gettokens(script):
             in_comment = True 
             continue
 
+
+
+        if character in ARITH_OPS:
+            if "".join(buffer) == "EOF": return tokens # repitition?
+            buffer, tokens = appendtotokens(buffer, tokens)
+            tokens.append(character)
+            continue
+
+
+
         if not character in SEPARATORS: # not separator:
             buffer.append(character) # append
-
-        elif buffer: # if separator and buffer because we already established that it is a seperator if it wasn't it wouldn't reach this statement and ins-
+        else: # if separator and buffer because we already established that it is a seperator if it wasn't it wouldn't reach this statement and ins-
             # -tead would've gone to the statement above (not seperator)
-            if "".join(buffer) == "EOF": return tokens # check if EOF like before
-            buffer, tokens = appendtotokens(buffer, tokens) # make token with joined buffer and clear
+            if buffer:
+                if "".join(buffer) == "EOF": return tokens # check if EOF like before
+                buffer, tokens = appendtotokens(buffer, tokens) # make token with joined buffer and clear
+
+            if character == "\n" or character == ";":
+                tokens.append("\n")
+
 
     if in_string:
         raise DarcUnterminatedString(f"Unterminated string '{"".join(buffer)}'")
     return tokens
 
 def assign(k, v):
-    MEMORY[k] = resolve(v) # just... assign it?
+    MEMORY[k] = evaluate(v) # just... assign it?
 
 def out(x):
     flush = "\n"
-    token = str(outformat(resolve(x)))
+    token = str(outformat(evaluate(x)))
     # i fricking LOVE the MEMORY dict
     # The following is preserved:
 
@@ -190,30 +270,42 @@ def darc(script):
     output = "" # diy terminal?
     while ptr < len(tokens):
         pointed_token = tokens[ptr] # just what token is at the pointer's index
-        if pointed_token not in INSTS:
-            raise DarcUndefinedFunc(f"'{pointed_token}' was not defined at runtime") # undefined function handling
+        if pointed_token == "\n": ptr += 1; continue
+        if pointed_token not in INSTS: raise DarcUndefinedFunc(f"'{pointed_token}' was not defined at runtime") # undefined function handling
 
         instruction = INSTS[pointed_token] # get specific instruction
         needed_args = len(instruction["inputs"])
         args = {}
         for k, offee in instruction["inputs"].items():
             offset_ptr = ptr + offee
-            if offset_ptr >= len(tokens): raise DarcMissingArgument(f"'{pointed_token}' missing {needed_args - (len(tokens) - ptr - 1)} argument(s)")
-            args[k] = tokens[offset_ptr]
+            if offset_ptr >= len(tokens) or tokens[offset_ptr] == "\n": raise DarcMissingArgument(f"'{pointed_token}' missing {needed_args - len(args)} argument(s)")
+            if k in instruction["expressions"]:
+                expression = []
+                while offset_ptr < len(tokens) and tokens[offset_ptr] != "\n":
+                    expression.append(tokens[offset_ptr])
+                    offset_ptr += 1
+                args[k] = expression
+            else:
+                args[k] = tokens[offset_ptr]
 
         instruction["func"](**args) # Call the function assigned to the token 
-        # print(tokens) # uncomment if you would like to see tokens
+        print(tokens) # uncomment if you would like to see tokens
         if "outOutput" in MEMORY: # outOutput sucked as a name
             output += MEMORY.pop("outOutput") # .pop not only gives us the stored value but also removes it so i can do out 10 out 11 without it becoming 10 1011
-        ptr += instruction["adv"] # advance by whatever the instruction says to
+        ptr = offset_ptr # assign ptr to the offset pointer
     return output
 
 script = """
-out "hello world"
-out "EOF"
-# EOF
-EOF#comment
-out "hello world 2"
+assign x 5
+assign y x*x
+assign z y*y
+assign a z*z
+assign b a*a
+out x
+out y
+out z
+out a
+out b
 """
 
 try: print(darc(script)) # run script

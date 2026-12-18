@@ -65,12 +65,12 @@ out x
 ```
 
 ## Installation & execution instructions 
-First, download the .zip file (Code Tab > Code > Download ZIP)<br>
-Unpack the .zip, it should be in your Downloads folder by default.<br>
-Now open darc.py in Visual Studio Code, Notepad++, any text/code editor you use.<br>
-Change the "script" variable near the bottom of the .py file to the script you would like to execute.<br>
-Run the script, either with ```python darc.py```, ```py darc.py```, Visual Studio Code's built in run tool, whatever you would like however make sure the terminal is opened in the extracted folder.<br>
-Now it should've executed! The output should be in the terminal.
+- First, download the .zip file (Code Tab > Code > Download ZIP)<br>
+- Unpack the .zip, it should be in your Downloads folder by default.<br>
+- Now open darc.py in Visual Studio Code, Notepad++, any text/code editor you use.<br>
+- Change the "script" variable near the bottom of the .py file to the script you would like to execute.<br>
+- Run the script, either with ```python darc.py```, ```py darc.py```, Visual Studio Code's built in run tool, whatever you would like however make sure the terminal is opened in the extracted folder.<br>
+- Now it should've executed! The output should be in the terminal.
 
 ## Links!
 [Contribution Guidelines](CONTRIBUTING.md)<br>
