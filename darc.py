@@ -340,6 +340,7 @@ def evaluate(expression):
     return expression[0]
 
 def resolve(token): # this function is a blessing
+    if type(token) != str: return token
     if token.startswith('"') and token.endswith('"'):
         return token[1:-1]
     
@@ -445,6 +446,7 @@ def gettokens(script):
         if character in ["(", ")"]:
             buffer, tokens = appendtotokens(buffer, tokens)
             tokens.append(character)
+            continue
 
 
 
