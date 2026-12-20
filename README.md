@@ -27,14 +27,32 @@ assign y 10
 out y
 assign x 1
 assign y 0
+
+# exponents & XOR
 out x^y
-out x**y
+out x**y 
 assign y 10
-out x//y
-out x/y
+
+out x//y # floor division
+out x/y # division
+
 assign x x*y
 out x*x
 out x
+assign a 100
+assign b 5932
+
+# modulo both ways
+out a%b
+out b%a
+out b*a**2
+
+assign leet 1337
+out leet%2**4
+out -2**2
+out 2**-2
+out 2**3**2 # right to left evaluation of exponents
+out 10--5
 ```
 
 #### Expected output:
@@ -49,6 +67,14 @@ Goodbye, moon!
 0.1
 100
 10
+100
+32
+59320000
+9
+-4
+0.25
+512
+15
 ```
 
 ### Example faulty scripts:

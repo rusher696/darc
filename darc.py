@@ -6,7 +6,7 @@ tokens = []
 SEPARATORS = [" ", ";", "\n"]
 COMMENT_FLAGS = ["$", "#", "~"]
 STRING_FLAGS = ['"']
-ARITH_OPS = ["+", "*", "/", "-", "**", "//", "^"]
+ARITH_OPS = ["+", "*", "/", "-", "**", "//", "^", "%"]
 INSTS = {
     "assign": 
         {
@@ -71,13 +71,13 @@ class DarcUnterminatedString(DarcStrings):
 class DarcArithmetic(DarcError):
     pass # i might stop doing ^
 
-class DarcUnknownOperand(DarcArithmetic):
+class DarcUnknownOperator(DarcArithmetic):
     pass
 
 class DarcDivisionByZero(DarcArithmetic):
     pass
 
-class DarcBadOperandArguments(DarcArithmetic):
+class DarcBadOperatorArguments(DarcArithmetic):
     pass
 
 class DarcXORFloats(DarcArithmetic):
@@ -97,58 +97,103 @@ def appendtotokens(buffer, tokens):
         buffer = []
     return buffer, tokens
 
-def evaluate(expression):
-    processed_tokens = []
-    i = 0
-
-    while i < len(expression):
-        if expression[i] == "-" and (i == 0 or expression[i-1] in ARITH_OPS):
-            if i+1 >= len(expression): raise DarcBadOperandArguments(f"Invalid expression: {" ".join(expression)}")
-            try: float(expression[i+1])
-            except ValueError: raise DarcBadOperandArguments(f"Invalid expression: {" ".join(expression)}")
-            processed_tokens.append(expression[i] + expression[i+1])
-            i += 2
-        else:
-            processed_tokens.append(expression[i])
-            i += 1
-
-    expression = processed_tokens
-
-    if len(expression) == 1:
-        return resolve(expression[0])
-
-    if len(expression) != 3:
-        raise DarcBadOperandArguments(f"Invalid expression: {" ".join(expression)}")
-
-
-    l, o, r = expression
-    l, r = resolve(l), resolve(r)
-
+def calculate(l, o, r):
     if l is None: l = 0
     if r is None: r = 0
 
-    if type(l) not in (bool, int, float): raise DarcBadOperandArguments(f"{" ".join(expression)} is not a valid expression.")
-    if type(r) not in (bool, int, float): raise DarcBadOperandArguments(f"{" ".join(expression)} is not a valid expression.")
+    if type(l) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
+    if type(r) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
 
-    if o not in ARITH_OPS: raise DarcUnknownOperand(f"{o} is not a valid operand") # i love doing single-line if statements
-    if (o == "/" or o == "//") and r == 0: raise DarcDivisionByZero("Division by zero")
+    if o not in ARITH_OPS: raise DarcUnknownOperator(f"{o} is not a valid operator") # i love doing single-line if statements
+    if (o == "/" or o == "//" or o == "%") and r == 0: raise DarcDivisionByZero("Division by zero")
 
-    if o == "^" and type(l) not in (bool, int): raise DarcXORFloats(f"Inputted floats into XOR in '{" ".join(expression)}'")
-    if o == "^" and type(r) not in (bool, int): raise DarcXORFloats(f"Inputted floats into XOR in '{" ".join(expression)}'")
+    if o == "^" and type(l) not in (bool, int): raise DarcXORFloats(f"Inputted floats into XOR in '{l} {o} {r}'")
+    if o == "^" and type(r) not in (bool, int): raise DarcXORFloats(f"Inputted floats into XOR in '{l} {o} {r}'")
 
-    if o == "**" and l == 0 and r < 0: raise DarcZeroToNegativePower(f"Zero was exponentiated by {r} in '{" ".join(expression)}'")
+    if o == "**" and l == 0 and r < 0: raise DarcZeroToNegativePower(f"Zero was exponentiated by {r} in '{l} {o} {r}'")
 
     # ~~(pe)mdas~~ (p)emddasx
     if o == "**": result =  l ** r
     if o == "*": result = l * r
     if o == "/": result = l / r
     if o == "//": result = l // r
+    if o == "%": result = l % r
     if o == "+": result = l + r
     if o == "-": result = l - r
-    if o == "^": result = l ^ r
-
-    if type(result) == complex: raise DarcComplexResult(f"{" ".join(expression)} returned {result}")
+    if o == "^": result = l ^ r   
+    if type(result) == complex: raise DarcComplexResult(f"'{l} {o} {r}' returned {result}")
     return result
+
+def evaluate(expression):
+    processed_tokens = []
+    negations = []
+    i = 0
+
+    while i < len(expression):
+        if expression[i] == "-" and (i == 0 or expression[i-1] in ARITH_OPS):
+            if i+1 >= len(expression):
+                raise DarcBadOperatorArguments("Invalid expression")
+            processed_tokens.append(expression[i+1])
+            negations.append(True)
+            i += 2
+        else:
+            processed_tokens.append(expression[i])
+            negations.append(False)
+            i += 1
+
+    expression = processed_tokens
+
+    if len(expression) == 1:
+        value = resolve(expression[0])
+        return -value if negations[0] else value
+
+    if len(expression) % 2 == 0:
+        raise DarcBadOperatorArguments(f"Invalid expression: {" ".join(expression)}")
+
+    priority = {
+        1: ["**"],
+        2: ["*", "/", "//", "%"],
+        3: ["+", "-"],
+        4: ["^"]
+    }
+
+    for i in range(1, len(expression), 2):
+        if expression[i] not in ARITH_OPS: raise DarcUnknownOperator(f"{expression[i]} is not a valid operator")
+    for i in range(0, len(expression), 2):
+        expression[i] = resolve(expression[i])
+
+    for ops in priority.values():
+        if "**" not in ops:
+            for i in range(0, len(expression), 2):
+                if negations[i]:
+                    expression[i] = -expression[i]
+                    negations[i] = False
+
+        while True:
+            if "**" in ops:
+                indices = range(len(expression)-2, 0, -2)
+            else:
+                indices = range(1, len(expression), 2)
+
+            found = False
+            for i in indices:
+                if expression[i] in ops:
+                    l, o, r = expression[i-1], expression[i], expression[i+1]
+
+                    if negations[i+1]:
+                        r = -r
+
+                    indivresult = calculate(l, o, r)
+                    expression[i-1:i+2] = [indivresult]
+                    negations[i-1:i+2] = [negations[i-1]]
+
+                    found = True
+                    break
+
+            if found is False:
+                break
+
+    return expression[0]
 
 def resolve(token): # this function is a blessing
     if token.startswith('"') and token.endswith('"'):
@@ -333,14 +378,32 @@ assign y 10
 out y
 assign x 1
 assign y 0
+
+# exponents & XOR
 out x^y
-out x**y
+out x**y 
 assign y 10
-out x//y
-out x/y
+
+out x//y # floor division
+out x/y # division
+
 assign x x*y
 out x*x
 out x
+assign a 100
+assign b 5932
+
+# modulo both ways
+out a%b
+out b%a
+out b*a**2
+
+assign leet 1337
+out leet%2**4
+out -2**2
+out 2**-2
+out 2**3**2 # left to right evaluation of exponents
+out 10--5
 """
 
 try: print(darc(script)) # run script
