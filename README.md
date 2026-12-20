@@ -1,6 +1,25 @@
 # About Darc
-Darc is a high-level programming language, mainly consisting of 4 instructions (out, assign, const, & delete), 5 data types, 1 overall error class, 5 parent classes inside that 1 overall class, 12 individual exceptions, and hundreds of lines of code.
+Darc is a high-level programming language, mainly consisting of 8 instructions (REFER TO [INSTRUCTIONS & HOW TO USE SECTION](#instructions--how-to-use-darc)), 5 data types, 1 overall error class, 5 parent classes inside that 1 overall class, 16 individual exceptions, and hundreds of lines of code.
 Currently Darc is still in progress, but it works. I am not mad about that.
+
+## Table of contents
+
+- [About Darc](#about-darc)
+- [Requirements](#requirements)
+- [How the lexer works](#how-the-lexer-works)
+- [How we check the difference between a and "a"](#how-we-check-the-difference-between-a-and-a)
+- [Type conversion](#type-conversion)
+- [Instructions & how to use Darc](#instructions--how-to-use-darc)
+- [Example scripts](#example-scripts)
+  - [Functional script](#example-functional-script)
+    - [Expected output](#expected-output)
+  - [Faulty scripts](#example-faulty-scripts)
+- [Notes](#notes)
+  - [Unassignable names](#unassignable-names-for-variables)
+  - [Constants](#constants)
+- [Expression examples](#expression-examples)
+- [Installation & execution instructions](#installation--execution-instructions)
+- [Links](#links)
 
 ## Requirements
 
@@ -13,6 +32,32 @@ How the lexer works is pretty much, it reads each letter, asks "is it in the lis
 
 ## How we check the difference between a and "a"
 We use a function just checking "Is this an integer? Is it a float? Is it a string literal? Is it a boolean? Is it null?" and returns the appropriate result.
+
+## Type conversion
+
+Darc supports four type conversion instructions:
+
+- `int` converts a value to an integer.
+- `float` converts a value to a float.
+- `str` converts a value to a string.
+- `bool` converts a value to a boolean.
+
+The converted value is stored in `conversionOutput`. This is a reserved variable that can be read but cannot be manually reassigned.
+
+The conversion instructions do not automatically display their results. You can use `conversionOutput` in expressions, assign its value to another variable, or display it using `out`.
+
+Each successful conversion replaces the previous value of `conversionOutput`.
+
+## Instructions & how to use Darc
+
+Darc has many functions, such as `int`, `delete`, `out`, `assign`, and more!<br>
+However, many might not know how to use these functions, so here are the ways to use them:
+
+- `out` (`out <x>`) - Outputs a variable/value
+- `assign` (`assign <name> <value>`) - Assign a value to a name in memory, where you can use it later, being called by that name
+- `const` (`const <name> <value>`) - Assign a value to a name in memory that CANNOT be altered, however, can be used later by that name
+- `delete` (`delete <x>`) - Delete a value from memory. After deleting a value it will be unrecoverable unless you have another variable in memory assigned to the value of that variable.
+- `int`, `float`, `str`, and `bool` (`<type> <x>`) - All of these functions are used for conversion. The result will be stored in a variable called `conversionOutput`. `int` and `bool` will output 0 OR false, whatever is appropriate when prompted with "0" or "false".
 
 ## Example scripts:
 
@@ -65,6 +110,30 @@ out temp
 delete temp
 assign temp 200
 out temp
+
+# type conversion
+int "123"
+out conversionOutput
+assign converted conversionOutput
+out converted*2
+
+float "3.14"
+out conversionOutput
+
+bool "false"
+out conversionOutput
+
+bool 10
+out conversionOutput
+
+str null
+out conversionOutput
+
+int 3.9
+out conversionOutput
+
+# previous conversion stored independently
+out converted
 ```
 
 #### Expected output:
@@ -90,6 +159,14 @@ Goodbye, moon!
 78.53975
 100
 200
+123
+246
+3.14
+false
+true
+null
+3
+123
 ```
 
 ### Example faulty scripts:
@@ -181,20 +258,57 @@ const x 10
 delete x
 ```
 
+#### 13. (DarcConversionError)
+
+```
+int "Hello, world!"
+```
+
+#### 14. (DarcReservedName)
+
+```
+assign conversionOutput 100
+```
+
 ## Notes:
 
 ### Unassignable names for variables:
-`out`, `assign`, `const`, `delete`, `true`, `false`, `null`, `outOutput`
+`out`, `assign`, `const`, `true`, `false`, `null`, `delete`, `int`, `float`, `bool`, `str`,
+            `outOutput`, `conversionOutput`
 
 ### Constants
 Constants cannot be reassigned or deleted in any way, shape, or form.
+
+## Expression examples
+### 1. Addition (1 example)
+`10+5` = `15`
+### 2. Subtraction (2 examples)
+`10-5` = `5`
+`10--5` = `15`
+### 3. Multiplication (1 example)
+`10*5` = `50`
+### 4. Division (2 examples)
+`10/5` = `2.0`
+`10//6` = `1`
+### 5. Exponentiation (2 examples)
+`10**5` = `100000`
+`10**0.5` = `3.16227766017`
+### 6. Modulo (1 example)
+`10%5` = `0`
+### 7. XOR (1 example)
+`10^5` = `15`
+### 8. Chained expressions (1 example)
+`10*2**5` = `320`
+### 9. Chained expressions with parenthesis (2 examples)
+`10**(2/2)` = `10`
+`(2/2)--(10**5)` = `100001.0`
 
 ## Installation & execution instructions 
 - First, download the .zip file (Code Tab > Code > Download ZIP)<br>
 - Unpack the .zip, it should be in your Downloads folder by default.<br>
 - Now open darc.py in Visual Studio Code, Notepad++, any text/code editor you use.<br>
-- Change the "script" variable near the bottom of the .py file to the script you would like to execute.<br>
-- Run the script, either with ```python darc.py```, ```py darc.py```, Visual Studio Code's built in run tool, whatever you would like however make sure the terminal is opened in the extracted folder.<br>
+- Change the `script` variable near the bottom of the .py file to the script you would like to execute.<br>
+- Run the script, either with `python darc.py`, `py darc.py`, Visual Studio Code's built in run tool, whatever you would like however make sure the terminal is opened in the extracted folder.<br>
 - Now it should've executed! The output should be in the terminal.
 
 ## Links!

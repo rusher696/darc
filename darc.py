@@ -1,6 +1,6 @@
-RESERVED = ["out", "assign", "const", "true", "false", "null", "delete",
-            "outOutput"]
-# OPERATORS = ["eqg", "eqs", "eq", "neq"]
+RESERVED = ["out", "assign", "const", "true", "false", "null", "delete", "int", "float", "bool", "str",
+            "outOutput", "conversionOutput"]
+OPERATORS = ["==", "!=", "<=", ">=", "<", ">"]
 MEMORY = {}
 CONSTANTS = set()
 script = "assign x 10"
@@ -55,6 +55,58 @@ INSTS = {
             "expressions": []
         },
 
+    "int":
+        {
+        "func": lambda x: typeconverter(x, int),
+        "inputs": {
+            "x": 1
+            },
+        "outputs": {
+            "x": "conversionOutput"
+        },
+        "adv": 2,
+        "expressions": ["x"]
+        },
+
+    "float":
+        {
+        "func": lambda x: typeconverter(x, float),
+        "inputs": {
+            "x": 1
+            },
+        "outputs": {
+            "x": "conversionOutput"
+        },
+        "adv": 2,
+        "expressions": ["x"]
+        },
+
+    "bool":
+        {
+        "func": lambda x: typeconverter(x, bool),
+        "inputs": {
+            "x": 1
+            },
+        "outputs": {
+            "x": "conversionOutput"
+        },
+        "adv": 2,
+        "expressions": ["x"]
+        },
+
+    "str":
+        {
+        "func": lambda x: typeconverter(x, str),
+        "inputs": {
+            "x": 1
+            },
+        "outputs": {
+            "x": "conversionOutput"
+        },
+        "adv": 2,
+        "expressions": ["x"]
+        },
+
     "EOF": {
         # "adv": 5 # position 5
         "adv": 0 # I was originally planning for a static position. Then I realised you need to advance.
@@ -84,11 +136,21 @@ class DarcFuncs(DarcError):
 class DarcMissingArgument(DarcFuncs):
     pass # ^
 
+class DarcConversionError(DarcFuncs):
+    pass # ^
+
+class DarcBadFunctionArguments(DarcFuncs):
+    pass # ^
+
+
+
 class DarcStrings(DarcError):
     pass # ^
 
 class DarcUnterminatedString(DarcStrings):
     pass # ^
+
+
 
 
 
@@ -111,6 +173,9 @@ class DarcZeroToNegativePower(DarcArithmetic):
     pass
 
 class DarcComplexResult(DarcArithmetic):
+    pass
+
+class DarcUnsupportedTypeArithmetic(DarcArithmetic):
     pass
 
 
@@ -139,8 +204,6 @@ def calculate(l, o, r):
     if l is None: l = 0
     if r is None: r = 0
 
-    if type(l) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
-    if type(r) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
 
     if o not in ARITH_OPS: raise DarcUnknownOperator(f"{o} is not a valid operator") # i love doing single-line if statements
     if (o == "/" or o == "//" or o == "%") and r == 0: raise DarcDivisionByZero("Division by zero")
@@ -150,21 +213,61 @@ def calculate(l, o, r):
 
     if o == "**" and l == 0 and r < 0: raise DarcZeroToNegativePower(f"Zero was exponentiated by {r} in '{l} {o} {r}'")
 
-    # ~~(pe)mdas~~ (p)emddasx
+    if type(l) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
+    if type(r) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
+
+    if o != "*" and type(l) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
+    if o != "*" and type(r) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
+
+    # PEMDAS, finally
+    # multiplication siblings
     if o == "**": result =  l ** r
     if o == "*": result = l * r
+    # division siblings
     if o == "/": result = l / r
     if o == "//": result = l // r
     if o == "%": result = l % r
+    # the basics
     if o == "+": result = l + r
     if o == "-": result = l - r
-    if o == "^": result = l ^ r   
+    # bitwise ops
+    if o == "^": result = l ^ r  
+    # boolean operators
+    if o == "==": result = l == r
+    if o == "!=": result = l != r
+    if o == "<=": result = l <= r
+    if o == ">=": result = l >= r
+    if o == "<": result = l < r
+    if o == ">": result = l > r
+
     if type(result) == complex: raise DarcComplexResult(f"'{l} {o} {r}' returned {result}")
     return result
 
 def evaluate(expression):
     processed_tokens = []
     negations = []
+    i = 0
+
+    while True:
+        opening_index = None
+        closing_index = None
+
+        for i in range(len(expression)):
+            if expression[i] == "(":
+                opening_index = i
+            if expression[i] == ")":
+                closing_index = i
+                break
+
+        if opening_index is None and closing_index is None:
+            break
+
+        if opening_index is None or closing_index is None:
+            raise DarcBadOperatorArguments("Unmatched parentheses")
+
+        innermost_expression = expression[opening_index+1:closing_index]
+        expression[opening_index:closing_index+1] = [evaluate(innermost_expression)]
+
     i = 0
 
     while i < len(expression):
@@ -194,6 +297,9 @@ def evaluate(expression):
         3: ["+", "-"],
         4: ["^"]
     }
+    priority[len(priority)+1] = OPERATORS
+
+    
 
     for i in range(1, len(expression), 2):
         if expression[i] not in ARITH_OPS: raise DarcUnknownOperator(f"{expression[i]} is not a valid operator")
@@ -334,7 +440,11 @@ def gettokens(script):
             if "".join(buffer) == "EOF": return tokens # repitition?
             buffer, tokens = appendtotokens(buffer, tokens)
             tokens.append(character)
-            continue            
+            continue        
+
+        if character in ["(", ")"]:
+            buffer, tokens = appendtotokens(buffer, tokens)
+            tokens.append(character)
 
 
 
@@ -354,6 +464,7 @@ def gettokens(script):
         raise DarcUnterminatedString(f"Unterminated string '{"".join(buffer)}'")
     return tokens
 
+# function assignment
 def assign(k, v):
     if k in CONSTANTS: raise DarcConstantReassignment(f"Tried reassigning constant: {k} is a constant variable")
     if k in RESERVED: raise DarcReservedName(f"Sorry, {k} is reserved for Darc's internal functions")
@@ -372,22 +483,29 @@ def delete(x):
 
 def out(x):
     flush = "\n"
-    token = str(outformat(evaluate(x)))
-    # i fricking LOVE the MEMORY dict
-    # The following is preserved:
+    token = str(outformat(evaluate(x))) # sorry had to delete preserved code, made too much of a mess, check out <=v0.3.0 for old code
+    MEMORY[INSTS["out"]["outputs"]["x"]] = token + flush
 
-    # if x in MEMORY:
-        # MEMORY[INSTS["out"]["outputs"]["x"]] = MEMORY[x] + flush # i do not remember what ["out"]["outputs"]["x"] does. so i change it o output. it work. :)
-        # all i know is if the argument it is called with is predefined in memory then we just set the x output of out to the defined x and add \n
-        # 9:05PM Dec 13 2026 - Found out what that does. It literally just stores "outOutput". I guess I was just assigning it by what I want them to be called in memory.
-        # THAT FUNCTIONALITY SUCKS. but it works so im not mad
-        # 7:58PM Dec 14 2026 - I could've just seen the comment I added in INSTS. Frick.
-    # else:
-        # MEMORY[INSTS["out"]["outputs"]["x"]] = x + flush
+def typeconverter(x, convert):
+    x = evaluate(x)
+    try:
+        result = None
+        if convert == int:
+            if type(x) == str and (x.lower().strip() == "false" or x.strip() == "0"):
+                result = 0
+            else: result = int(x)
+        if convert == float: result = float(x)
+        if convert == str: result = outformat(x)
+        if convert == bool:
+            if type(x) == str and (x.lower().strip() == "false" or x.strip() == "0"):
+                result = False
+            else: result = bool(x)
 
-    MEMORY[INSTS["out"]["outputs"]["x"]] = token + flush # more correct, before it would change the target variable used to store the output of "out". It would originally
-    # be "outOutput", but my previous code ^ fricking REPLACED THE VARIABLE NAME IN MEMORY WITH 9 IF OUT 9 WAS CALLED SO THEN DOING ANOTHER COMMAND YOU WOULD SEE FRICKING
-    # {"9": 4} IN THE MEMORY DICT AFTER DOING OUT 4 AFTER OUT 9 NOW IT STAYS AS THE VARIABLE NAME STORED IN THE OUTPUTS DICTIONARY
+        if result is not None: MEMORY[INSTS[str(convert.__name__)]["outputs"]["x"]] = result; return result
+        raise DarcBadFunctionArguments(f"'{convert}' is not a valid conversion type")
+    except (ValueError, TypeError, OverflowError):
+        raise DarcConversionError(f"Cannot convert '{x}' to {convert.__name__}")
+
 
 def darc(script):
     tokens = gettokens(script) # get the tokens
@@ -418,7 +536,7 @@ def darc(script):
         # print(tokens) # uncomment if you would like to see tokens
         if "outOutput" in MEMORY: # outOutput sucked as a name
             output += MEMORY.pop("outOutput") # .pop not only gives us the stored value but also removes it so i can do out 10 out 11 without it becoming 10 1011
-        
+            
         ptr = offset_ptr # assign ptr to the offset pointer
     return output
 
@@ -469,6 +587,30 @@ out temp
 delete temp
 assign temp 200
 out temp
+
+# type conversion
+int "123"
+out conversionOutput
+assign converted conversionOutput
+out converted*2
+
+float "3.14"
+out conversionOutput
+
+bool "false"
+out conversionOutput
+
+bool 10
+out conversionOutput
+
+str null
+out conversionOutput
+
+int 3.9
+out conversionOutput
+
+# previous conversion stored independently
+out converted
 """
 
 try: print(darc(script)) # run script
