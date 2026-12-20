@@ -1,6 +1,8 @@
-KEYWORDS = ["out", "assign"]
+RESERVED = ["out", "assign", "const", "true", "false", "null", "delete",
+            "outOutput"]
 # OPERATORS = ["eqg", "eqs", "eq", "neq"]
 MEMORY = {}
+CONSTANTS = set()
 script = "assign x 10"
 tokens = []
 SEPARATORS = [" ", ";", "\n"]
@@ -31,6 +33,28 @@ INSTS = {
             "adv": 2,
         "expressions": ["x"]
         },
+
+    "const": 
+        {
+        "func": lambda k, v: const(k, v), 
+        "inputs": {
+            "k": 1,
+            "v": 2
+            },
+            "adv": 3,
+        "expressions": ["v"]
+        },
+
+    "delete": 
+        {
+        "func": lambda x: delete(x), # I don't wanna move my functions before.
+        "inputs": {
+            "x": 1,
+            },
+            "adv": 2,
+            "expressions": []
+        },
+
     "EOF": {
         # "adv": 5 # position 5
         "adv": 0 # I was originally planning for a static position. Then I realised you need to advance.
@@ -87,6 +111,20 @@ class DarcZeroToNegativePower(DarcArithmetic):
     pass
 
 class DarcComplexResult(DarcArithmetic):
+    pass
+
+
+
+class DarcAssignment(DarcError):
+    pass
+
+class DarcConstantReassignment(DarcAssignment):
+    pass
+
+class DarcReservedName(DarcAssignment):
+    pass
+
+class DarcConstantDeletion(DarcAssignment):
     pass
 
 # same as the above as the above as the above as the above as the above...
@@ -317,7 +355,20 @@ def gettokens(script):
     return tokens
 
 def assign(k, v):
+    if k in CONSTANTS: raise DarcConstantReassignment(f"Tried reassigning constant: {k} is a constant variable")
+    if k in RESERVED: raise DarcReservedName(f"Sorry, {k} is reserved for Darc's internal functions")
     MEMORY[k] = evaluate(v) # just... assign it?
+
+def const(k, v):
+    # constant assignment
+    assign(k, v)
+    CONSTANTS.add(k)
+
+def delete(x):
+    # just... unassign it?
+    if x not in MEMORY: raise DarcUndefinedVar(f"{x} was never defined")
+    if x in CONSTANTS: raise DarcConstantDeletion(f"Tried to delete {x}: {x} is a constant")
+    MEMORY.pop(x)
 
 def out(x):
     flush = "\n"
@@ -361,11 +412,13 @@ def darc(script):
                 args[k] = expression
             else:
                 args[k] = tokens[offset_ptr]
+                offset_ptr += 1
 
         instruction["func"](**args) # Call the function assigned to the token 
         # print(tokens) # uncomment if you would like to see tokens
         if "outOutput" in MEMORY: # outOutput sucked as a name
             output += MEMORY.pop("outOutput") # .pop not only gives us the stored value but also removes it so i can do out 10 out 11 without it becoming 10 1011
+        
         ptr = offset_ptr # assign ptr to the offset pointer
     return output
 
@@ -402,12 +455,26 @@ assign leet 1337
 out leet%2**4
 out -2**2
 out 2**-2
-out 2**3**2 # left to right evaluation of exponents
+out 2**3**2 # right to left evaluation of exponents
 out 10--5
+
+# constants
+const pi 3.14159
+assign radius 5
+out pi*radius**2
+
+# variable deletion
+assign temp 100
+out temp
+delete temp
+assign temp 200
+out temp
 """
 
 try: print(darc(script)) # run script
 except DarcError as e: print(f"""
     [Darc encountered a problem with your script]
-    {type(e).__name__}: {str(e)}
+    Category: {type(e).__base__.__name__}
+    Exception: {type(e).__name__}
+    Message: {str(e)}
     """)

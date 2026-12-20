@@ -1,5 +1,5 @@
 # About Darc
-Darc is a high-level programming language, mainly consisting of 2 functions (out and assign), 5 data types, 1 overall error class, 4 parent classes inside that 1 overall class, 9 individual exceptions, and hundreds of lines of code.
+Darc is a high-level programming language, mainly consisting of 4 instructions (out, assign, const, & delete), 5 data types, 1 overall error class, 5 parent classes inside that 1 overall class, 12 individual exceptions, and hundreds of lines of code.
 Currently Darc is still in progress, but it works. I am not mad about that.
 
 ## Requirements
@@ -53,6 +53,18 @@ out -2**2
 out 2**-2
 out 2**3**2 # right to left evaluation of exponents
 out 10--5
+
+# constants
+const pi 3.14159
+assign radius 5
+out pi*radius**2
+
+# variable deletion
+assign temp 100
+out temp
+delete temp
+assign temp 200
+out temp
 ```
 
 #### Expected output:
@@ -75,6 +87,9 @@ Goodbye, moon!
 0.25
 512
 15
+78.53975
+100
+200
 ```
 
 ### Example faulty scripts:
@@ -107,8 +122,8 @@ out "hello
 #### 5. (DarcUndefinedVar)
 
 ```
-assign greeting "hello"
-out x
+assign a 10
+delete b
 ```
 
 #### 6. (DarcZeroToNegativePower)
@@ -146,6 +161,33 @@ assign y 0.5
 out x**y
 ```
 
+#### 10. (DarcConstantReassignment)
+
+```
+const x 10
+assign x 20
+```
+
+#### 11. (DarcReservedName)
+
+```
+assign outOutput 10
+```
+
+#### 12. (DarcConstantDeletion)
+
+```
+const x 10
+delete x
+```
+
+## Notes:
+
+### Unassignable names for variables:
+`out`, `assign`, `const`, `delete`, `true`, `false`, `null`, `outOutput`
+
+### Constants
+Constants cannot be reassigned or deleted in any way, shape, or form.
 
 ## Installation & execution instructions 
 - First, download the .zip file (Code Tab > Code > Download ZIP)<br>
