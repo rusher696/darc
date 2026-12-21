@@ -28,7 +28,6 @@ Currently Darc is still in progress, but it works. I am not mad about that.
 - A text editor and a terminal.
 
 ## Project structure
-## Project structure
 
 ```mermaid
 flowchart TD
