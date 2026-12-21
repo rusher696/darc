@@ -27,6 +27,36 @@ Currently Darc is still in progress, but it works. I am not mad about that.
 - No external libraries or dependencies.
 - A text editor and a terminal.
 
+## Project structure
+## Project structure
+
+```mermaid
+flowchart TD
+    Root["Darc"]
+    Root --> Main["main.py"]
+    Root --> Interpreter["interpreter/"]
+    Root --> Utilities["utilities/"]
+    Root --> Docs["Documentation"]
+
+    Interpreter --> Darc["darc.py"]
+    Interpreter --> Eval["evaluation.py"]
+    Interpreter --> Lexer["lexer.py"]
+
+    Utilities --> Shared["shared.py"]
+    Utilities --> Func["functions.py"]
+    Utilities --> Errors["errors.py"]
+
+    Docs --> Readme["README.md"]
+    Docs --> Contrib["CONTRIBUTING.md"]
+    Docs --> License["LICENSE"]
+
+    style Root fill:#6d28d9,color:#fff
+    style Main fill:#2563eb,color:#fff
+    style Interpreter fill:#047857,color:#fff
+    style Utilities fill:#b45309,color:#fff
+    style Docs fill:#475569,color:#fff
+```
+
 ## How the lexer works
 How the lexer works is pretty much, it reads each letter, asks "is it in the list of separators", and if not, it adds that to the buffer, if so, it joins the buffer and then adds that as a token! We also look ahead by checking the character one ahead and joining it then checking if those joined characters are an arithmetic operator. If so we append both characters as one token to the token list and advance the pointer so it doesn't read the second character again. Otherwise, we check if it's an arithmetic operator at all and then pretty much do the same thing. We also make parentheses and commas their own tokens rather than separators, because our evaluator and dispatcher need them to evaluate correctly.
 
@@ -288,15 +318,15 @@ These 2 variables got removed, make sure to just use it as if it were returning 
 ## Installation & execution instructions 
 - First, download the .zip file (Code Tab > Code > Download ZIP)<br>
 - Unpack the .zip, it should be in your Downloads folder by default.<br>
-- Now open darc.py in Visual Studio Code, Notepad++, any text/code editor you use.<br>
-- Change the `script` variable near the bottom of the .py file to the script you would like to execute.<br>
-- Run the script, either with `python darc.py`, `py darc.py`, Visual Studio Code's built in run tool, whatever you would like however make sure the terminal is opened in the extracted folder.<br>
+- Now open main.py in Visual Studio Code, Notepad++, any text/code editor you use.<br>
+- Change the `script` variable near the bottom of the main.py file to the script you would like to execute.<br>
+- Run the script, either with `python main.py`, `py main.py`, Visual Studio Code's built in run tool, whatever you would like however make sure the terminal is opened in the extracted folder.<br>
 - Now it should've executed! The output should be in the terminal.
 
 ## Links!
 [Contribution Guidelines](CONTRIBUTING.md)<br>
 [MIT License](LICENSE)<br>
-[Source Code](darc.py)<br>
+[Source Code](interpreter/darc.py)<br>
 ![Python](https://img.shields.io/badge/Python-3.12%2B-blue?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Release](https://img.shields.io/github/v/release/rusher696/darc)<br>
