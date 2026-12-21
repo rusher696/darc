@@ -28,7 +28,7 @@ Currently Darc is still in progress, but it works. I am not mad about that.
 - A text editor and a terminal.
 
 ## How the lexer works
-How the lexer works is pretty much, it reads each letter, asks "is it in the list of separators", and if not, it adds that to the buffer, if so, it joins the buffer and then adds that as a token! We also look ahead by checking the character one ahead and joining it then checking if those joined characters are an arithmetic operator. If so we append both characters as one token to the token list and advance the pointer so it doesn't read the second character again. Otherwise, we check if it's an arithmetic operator at all and then pretty much do the same thing.
+How the lexer works is pretty much, it reads each letter, asks "is it in the list of separators", and if not, it adds that to the buffer, if so, it joins the buffer and then adds that as a token! We also look ahead by checking the character one ahead and joining it then checking if those joined characters are an arithmetic operator. If so we append both characters as one token to the token list and advance the pointer so it doesn't read the second character again. Otherwise, we check if it's an arithmetic operator at all and then pretty much do the same thing. We also make parentheses and commas their own tokens rather than separators, because our evaluator and dispatcher need them to evaluate correctly.
 
 ## How we check the difference between a and "a"
 We use a function just checking "Is this an integer? Is it a float? Is it a string literal? Is it a boolean? Is it null?" and returns the appropriate result.
@@ -42,131 +42,108 @@ Darc supports four type conversion instructions:
 - `str` converts a value to a string.
 - `bool` converts a value to a boolean.
 
-The converted value is stored in `conversionOutput`. This is a reserved variable that can be read but cannot be manually reassigned.
+The converted value is returned, so you can use it later in nesting.
 
-The conversion instructions do not automatically display their results. You can use `conversionOutput` in expressions, assign its value to another variable, or display it using `out`.
-
-Each successful conversion replaces the previous value of `conversionOutput`.
+The conversion instructions do not automatically display their results. You can use `out` with a variable assigned to the output of the converted value OR just the conversion result using nested functions.
 
 ## Instructions & how to use Darc
 
 Darc has many functions, such as `int`, `delete`, `out`, `assign`, and more!<br>
-However, many might not know how to use these functions, so here are the ways to use them:
+However, many might not know how to use these functions, so here are the ways to use them: (? in a function's arguments means optional, commas separate an expression from a subsequent argument)
 
-- `out` (`out <x>`) - Outputs a variable/value
-- `assign` (`assign <name> <value>`) - Assign a value to a name in memory, where you can use it later, being called by that name
-- `const` (`const <name> <value>`) - Assign a value to a name in memory that CANNOT be altered, however, can be used later by that name
+- `out` (`out <x>, <end?>`) - Outputs a variable/value, end defaults to `\n`
+- `assign` (`assign <name> <value?>`) - Assign a value to a name in memory, where you can use it later, being called by that name. Default value is `null`.
+- `const` (`const <name> <value?>`) - Assign a value to a name in memory that CANNOT be altered, however, can be used later by that name. Default value same as `assign`
 - `delete` (`delete <x>`) - Delete a value from memory. After deleting a value it will be unrecoverable unless you have another variable in memory assigned to the value of that variable.
-- `int`, `float`, `str`, and `bool` (`<type> <x>`) - All of these functions are used for conversion. The result will be stored in a variable called `conversionOutput`. `int` and `bool` will output 0 OR false, whatever is appropriate when prompted with "0" or "false".
+- `int`, `float`, `str`, and `bool` (`<type> <x>`) - All of these functions are used for conversion. The result will be returned. `int` & `bool` will return 0 OR `false`, whatever is appropriate when prompted with "0" or "false".
 
 ## Example scripts:
 
 ### Example functional script:
 
 ```
-assign x "Hello, world!" # assign x to hello world
+# Basic output & variables
+out "Hello, world!" # Back in 0.0.1, this used to literally output '"Hello, world!"'
+assign x 10
 out x
-assign x "Goodbye, moon!" ~ customisable comment flags!
-out x
-assign y 10
-out y
-assign x 1
-assign y 0
 
-# exponents & XOR
+# Data types
+out 3.14
+out true
+out false
+out null
+
+# Custom separators & comments
+assign y 5; out y
+out x $ Dollar comment
+out y ~ Tilde comment
+
+# Arithmetic & expressions
+out x+y
+out x-y
+out x*y
+out x/y
+out x//3
+out x%3
 out x^y
-out x**y 
-assign y 10
-
-out x//y # floor division
-out x/y # division
-
-assign x x*y
-out x*x
-out x
-assign a 100
-assign b 5932
-
-# modulo both ways
-out a%b
-out b%a
-out b*a**2
-
-assign leet 1337
-out leet%2**4
+out 2**3**2
 out -2**2
-out 2**-2
-out 2**3**2 # right to left evaluation of exponents
 out 10--5
+out (x+y)*2
 
-# constants
+# Constants & variable deletion
 const pi 3.14159
-assign radius 5
-out pi*radius**2
+out pi*5**2
+delete y
 
-# variable deletion
-assign temp 100
-out temp
-delete temp
-assign temp 200
-out temp
+# Type conversion & function chaining
+out int(10.5)
+out float(10)
+out str(null)
+out bool(int(10.5)+int(15.5))
 
-# type conversion
-int "123"
-out conversionOutput
-assign converted conversionOutput
-out converted*2
+# Optional arguments
+assign empty
+out empty
+const emptyConstant
+out emptyConstant
 
-float "3.14"
-out conversionOutput
-
-bool "false"
-out conversionOutput
-
-bool 10
-out conversionOutput
-
-str null
-out conversionOutput
-
-int 3.9
-out conversionOutput
-
-# previous conversion stored independently
-out converted
+# Custom output endings
+out "Hello", " "
+out "world!"
 ```
 
 #### Expected output:
 
 ```
 Hello, world!
-Goodbye, moon!
 10
-1
-1
-0
-0.1
-100
-10
-100
-32
-59320000
-9
--4
-0.25
-512
-15
-78.53975
-100
-200
-123
-246
 3.14
+true
 false
+null
+5
+10
+5
+15
+5
+50
+2.0
+3
+1
+15
+512
+-4
+15
+30
+78.53975
+10
+10.0
+null
 true
 null
-3
-123
+null
+Hello world!
 ```
 
 ### Example faulty scripts:
@@ -174,7 +151,7 @@ null
 #### 1. (DarcMissingArgument)
 
 ```
-assign x
+assign
 out x
 ```
 
@@ -248,7 +225,7 @@ assign x 20
 #### 11. (DarcReservedName)
 
 ```
-assign outOutput 10
+assign out 10
 ```
 
 #### 12. (DarcConstantDeletion)
@@ -267,17 +244,19 @@ int "Hello, world!"
 #### 14. (DarcReservedName)
 
 ```
-assign conversionOutput 100
+assign int 100
 ```
 
 ## Notes:
 
 ### Unassignable names for variables:
-`out`, `assign`, `const`, `true`, `false`, `null`, `delete`, `int`, `float`, `bool`, `str`,
-            `outOutput`, `conversionOutput`
+`out`, `assign`, `const`, `true`, `false`, `null`, `delete`, `int`, `float`, `bool`, `str`
 
 ### Constants
 Constants cannot be reassigned or deleted in any way, shape, or form.
+
+#### `outOutput` and `conversionOutput`
+These 2 variables got removed, make sure to just use it as if it were returning a value because IT IS (e.g. `int 10.1; assign x conversionOutput` -> `assign x int(10.1)`) and you can now use `outOutput` and `conversionOutput` freely :)
 
 ## Expression examples
 ### 1. Addition (1 example)
@@ -292,16 +271,19 @@ Constants cannot be reassigned or deleted in any way, shape, or form.
 `10//6` = `1`
 ### 5. Exponentiation (2 examples)
 `10**5` = `100000`
-`10**0.5` = `3.16227766017`
+`10**0.5` = `3.1622776601683795`
 ### 6. Modulo (1 example)
 `10%5` = `0`
 ### 7. XOR (1 example)
 `10^5` = `15`
 ### 8. Chained expressions (1 example)
 `10*2**5` = `320`
-### 9. Chained expressions with parenthesis (2 examples)
-`10**(2/2)` = `10`
+### 9. Chained expressions with parentheses (2 examples)
+`10**(2/2)` = `10.0`
 `(2/2)--(10**5)` = `100001.0`
+### 10. Function chaining (2 examples)
+`int(10.5)` = `10`
+`bool(int(10.5) + int(15.5))` = `true`
 
 ## Installation & execution instructions 
 - First, download the .zip file (Code Tab > Code > Download ZIP)<br>

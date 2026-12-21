@@ -1,5 +1,4 @@
-RESERVED = ["out", "assign", "const", "true", "false", "null", "delete", "int", "float", "bool", "str",
-            "outOutput", "conversionOutput"]
+RESERVED = ["out", "assign", "const", "true", "false", "null", "delete", "int", "float", "bool", "str"]
 OPERATORS = ["==", "!=", "<=", ">=", "<", ">"]
 MEMORY = {}
 CONSTANTS = set()
@@ -12,105 +11,89 @@ ARITH_OPS = ["+", "*", "/", "-", "**", "//", "^", "%"]
 INSTS = {
     "assign": 
         {
-        "func": lambda k, v: assign(k, v), # I don't wanna move my functions before.
-        "inputs": {
-            "k": 1,
-            "v": 2
-            },
-            "adv": 3,
+        "func": lambda k, v=None: assign(k, v), # I don't wanna move my functions before.
+        "inputs": [
+            "k",
+            "v"
+        ],
+        "optional": [
+            "v"
+        ],
         "expressions": ["v"]
         },
     "out":
         {
-        "func": lambda x: out(x), #           ^
-        "inputs": {
-            "x": 1
-            },
-        "outputs": {
-            "x": "outOutput" # I like storing variable names in the output dict. Very controversial.
-            # To my past self: frick you this design sucks
-        },
-            "adv": 2,
+        "func": lambda x, end="\n": out(x, end), #           ^
+        "inputs": [
+            "x",
+            "end"
+        ], 
+            # outputs dict WAS here, but PYTHON already has a function SPECIFICALLY for that reason.
+        "optional": [
+            "end"
+        ],
         "expressions": ["x"]
         },
 
     "const": 
         {
-        "func": lambda k, v: const(k, v), 
-        "inputs": {
-            "k": 1,
-            "v": 2
-            },
-            "adv": 3,
+        "func": lambda k, v=None: const(k, v), 
+        "inputs": [
+            "k",
+            "v"
+        ],
+        "optional": [
+            "v"
+        ],
         "expressions": ["v"]
         },
 
     "delete": 
         {
         "func": lambda x: delete(x), # I don't wanna move my functions before.
-        "inputs": {
-            "x": 1,
-            },
-            "adv": 2,
+        "inputs": [
+            "x"
+        ],
             "expressions": []
         },
 
     "int":
         {
         "func": lambda x: typeconverter(x, int),
-        "inputs": {
-            "x": 1
-            },
-        "outputs": {
-            "x": "conversionOutput"
-        },
-        "adv": 2,
+        "inputs": [
+            "x"
+        ],
         "expressions": ["x"]
         },
 
     "float":
         {
         "func": lambda x: typeconverter(x, float),
-        "inputs": {
-            "x": 1
-            },
-        "outputs": {
-            "x": "conversionOutput"
-        },
-        "adv": 2,
+        "inputs": [
+            "x"
+        ],
         "expressions": ["x"]
         },
 
     "bool":
         {
         "func": lambda x: typeconverter(x, bool),
-        "inputs": {
-            "x": 1
-            },
-        "outputs": {
-            "x": "conversionOutput"
-        },
-        "adv": 2,
+        "inputs": [
+            "x"
+        ],
         "expressions": ["x"]
         },
 
     "str":
         {
         "func": lambda x: typeconverter(x, str),
-        "inputs": {
-            "x": 1
-            },
-        "outputs": {
-            "x": "conversionOutput"
-        },
-        "adv": 2,
+        "inputs": [
+            "x"
+        ],
         "expressions": ["x"]
         },
 
-    "EOF": {
-        # "adv": 5 # position 5
-        "adv": 0 # I was originally planning for a static position. Then I realised you need to advance.
-    }
+    "EOF": {} # how many times must i optimise this code?
     
 }
 
@@ -251,7 +234,6 @@ def evaluate(expression):
     while True:
         opening_index = None
         closing_index = None
-
         for i in range(len(expression)):
             if expression[i] == "(":
                 opening_index = i
@@ -266,7 +248,23 @@ def evaluate(expression):
             raise DarcBadOperatorArguments("Unmatched parentheses")
 
         innermost_expression = expression[opening_index+1:closing_index]
-        expression[opening_index:closing_index+1] = [evaluate(innermost_expression)]
+        if opening_index > 0:
+            preceding_token = expression[opening_index-1]
+            if preceding_token in INSTS:
+                tokenres = INSTS[preceding_token]["func"](innermost_expression)
+                if type(tokenres) == str: tokenres = f'"{tokenres}"'
+                tokenres = [tokenres]
+                expression[opening_index-1:closing_index+1] = tokenres
+            else: 
+                tokenres = evaluate(innermost_expression)
+                if type(tokenres) == str: tokenres = f'"{tokenres}"'
+                expression[opening_index:closing_index+1] = [tokenres]
+        else:
+            tokenres = evaluate(innermost_expression)
+            if type(tokenres) == str: tokenres = f'"{tokenres}"'
+            expression[opening_index:closing_index+1] = [tokenres]
+
+
 
     i = 0
 
@@ -443,7 +441,7 @@ def gettokens(script):
             tokens.append(character)
             continue        
 
-        if character in ["(", ")"]:
+        if character in ["(", ")", ","]:
             buffer, tokens = appendtotokens(buffer, tokens)
             tokens.append(character)
             continue
@@ -470,23 +468,29 @@ def gettokens(script):
 def assign(k, v):
     if k in CONSTANTS: raise DarcConstantReassignment(f"Tried reassigning constant: {k} is a constant variable")
     if k in RESERVED: raise DarcReservedName(f"Sorry, {k} is reserved for Darc's internal functions")
-    MEMORY[k] = evaluate(v) # just... assign it?
+
+    if v is None: evaled = None
+    else: evaled = evaluate(v)
+    MEMORY[k] = evaled # just... assign it?
+    return evaled
 
 def const(k, v):
     # constant assignment
-    assign(k, v)
+    evaled = assign(k, v)
     CONSTANTS.add(k)
+    return evaled
 
 def delete(x):
     # just... unassign it?
     if x not in MEMORY: raise DarcUndefinedVar(f"{x} was never defined")
     if x in CONSTANTS: raise DarcConstantDeletion(f"Tried to delete {x}: {x} is a constant")
-    MEMORY.pop(x)
+    return MEMORY.pop(x)
 
-def out(x):
-    flush = "\n"
+def out(x, end):
+    if end != "\n": end = resolve(end)
     token = str(outformat(evaluate(x))) # sorry had to delete preserved code, made too much of a mess, check out <=v0.3.0 for old code
-    MEMORY[INSTS["out"]["outputs"]["x"]] = token + flush
+    print(token, end=end)
+    return token + end
 
 def typeconverter(x, convert):
     x = evaluate(x)
@@ -503,7 +507,7 @@ def typeconverter(x, convert):
                 result = False
             else: result = bool(x)
 
-        if result is not None: MEMORY[INSTS[str(convert.__name__)]["outputs"]["x"]] = result; return result
+        if result is not None: return result
         raise DarcBadFunctionArguments(f"'{convert}' is not a valid conversion type")
     except (ValueError, TypeError, OverflowError):
         raise DarcConversionError(f"Cannot convert '{x}' to {convert.__name__}")
@@ -519,16 +523,21 @@ def darc(script):
         if pointed_token not in INSTS: raise DarcUndefinedFunc(f"'{pointed_token}' was not defined at runtime") # undefined function handling
 
         instruction = INSTS[pointed_token] # get specific instruction
-        needed_args = len(instruction["inputs"])
+        optional = instruction.get("optional", [])        
+        needed_args = sum(1 for k in instruction["inputs"] if k not in optional)
         args = {}
-        for k, offee in instruction["inputs"].items():
-            offset_ptr = ptr + offee
-            if offset_ptr >= len(tokens) or tokens[offset_ptr] == "\n": raise DarcMissingArgument(f"'{pointed_token}' missing {needed_args - len(args)} argument(s)")
+        offset_ptr = ptr + 1
+
+        for k in instruction["inputs"]:
+            if offset_ptr >= len(tokens) or tokens[offset_ptr] == "\n":
+                if k in optional: continue
+                raise DarcMissingArgument(f"'{pointed_token}' missing {needed_args - len(args)} argument(s)")
             if k in instruction["expressions"]:
                 expression = []
-                while offset_ptr < len(tokens) and tokens[offset_ptr] != "\n":
+                while offset_ptr < len(tokens) and tokens[offset_ptr] not in ("\n", ","):
                     expression.append(tokens[offset_ptr])
                     offset_ptr += 1
+                if offset_ptr < len(tokens) and tokens[offset_ptr] == ",": offset_ptr += 1
                 args[k] = expression
             else:
                 args[k] = tokens[offset_ptr]
@@ -536,83 +545,50 @@ def darc(script):
 
         instruction["func"](**args) # Call the function assigned to the token 
         # print(tokens) # uncomment if you would like to see tokens
-        if "outOutput" in MEMORY: # outOutput sucked as a name
-            output += MEMORY.pop("outOutput") # .pop not only gives us the stored value but also removes it so i can do out 10 out 11 without it becoming 10 1011
             
         ptr = offset_ptr # assign ptr to the offset pointer
     return output
 
 script = """
-assign x "Hello, world!" # assign x to hello world
+# Basic output & variables
+out "Hello, world!" # Back in 0.0.1, this used to literally output '"Hello, world!"'
+assign x 10
 out x
-assign x "Goodbye, moon!" ~ customisable comment flags!
-out x
-assign y 10
-out y
-assign x 1
-assign y 0
 
-# exponents & XOR
+# Data types
+out 3.14
+out true
+out false
+out null
+
+# Custom separators & comments
+assign y 5; out y
+out x $ Dollar comment
+out y ~ Tilde comment
+
+# Arithmetic & expressions
+out x+y
+out x-y
+out x*y
+out x/y
+out x//3
+out x%3
 out x^y
-out x**y 
-assign y 10
-
-out x//y # floor division
-out x/y # division
-
-assign x x*y
-out x*x
-out x
-assign a 100
-assign b 5932
-
-# modulo both ways
-out a%b
-out b%a
-out b*a**2
-
-assign leet 1337
-out leet%2**4
+out 2**3**2
 out -2**2
-out 2**-2
-out 2**3**2 # right to left evaluation of exponents
 out 10--5
+out (x+y)*2
 
-# constants
+# Constants & variable deletion
 const pi 3.14159
-assign radius 5
-out pi*radius**2
+out pi*5**2
+delete y
 
-# variable deletion
-assign temp 100
-out temp
-delete temp
-assign temp 200
-out temp
-
-# type conversion
-int "123"
-out conversionOutput
-assign converted conversionOutput
-out converted*2
-
-float "3.14"
-out conversionOutput
-
-bool "false"
-out conversionOutput
-
-bool 10
-out conversionOutput
-
-str null
-out conversionOutput
-
-int 3.9
-out conversionOutput
-
-# previous conversion stored independently
-out converted
+# Type conversion & function chaining
+out int(10.5)
+out float(10)
+out str(null)
+out bool(int(10.5)+int(15.5))
 """
 
 try: print(darc(script)) # run script
