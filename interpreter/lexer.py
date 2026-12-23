@@ -73,7 +73,7 @@ def gettokens(script):
             tokens.append(character)
             continue        
 
-        if character in ["(", ")", ","]:
+        if character in ["(", ")", ",", "{", "}"]:
             buffer, tokens = appendtotokens(buffer, tokens)
             tokens.append(character)
             continue

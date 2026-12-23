@@ -1,4 +1,4 @@
-RESERVED = ["out", "assign", "const", "true", "false", "null", "delete", "int", "float", "bool", "str"]
+RESERVED = ["out", "assign", "const", "true", "false", "null", "delete", "int", "float", "bool", "str", "if"]
 OPERATORS = ["==", "!=", "<=", ">=", "<", ">"]
 MEMORY = {}
 CONSTANTS = set()

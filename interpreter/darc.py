@@ -120,6 +120,7 @@ def darc(script):
                 else:
                     evaled = evaluate(condition)
                     offset_ptr += 1
+                    while offset_ptr < len(tokens) and tokens[offset_ptr] == "\n": offset_ptr += 1
                     if offset_ptr >= len(tokens): raise DarcMissingBlock(f"Missing block in if statement containing condition {condition}")
                     if tokens[offset_ptr] != "{": raise DarcUnmatchedParenthesis(f"Opening brace expected after condition {condition}")
                     offset_ptr += 1

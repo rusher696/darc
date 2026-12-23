@@ -75,7 +75,7 @@ def evaluate(expression):
     i = 0
 
     while i < len(expression):
-        if expression[i] == "-" and (i == 0 or expression[i-1] in ARITH_OPS):
+        if expression[i] == "-" and (i == 0 or expression[i-1] in ARITH_OPS or expression[i-1] in OPERATORS):
             if i+1 >= len(expression):
                 raise DarcBadOperatorArguments("Invalid expression")
             processed_tokens.append(expression[i+1])
@@ -169,8 +169,10 @@ def calculate(l, o, r):
     if type(l) not in (bool, int, float, str): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
     if type(r) not in (bool, int, float, str): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
 
-    if o != "*" and type(l) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
-    if o != "*" and type(r) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
+    if o != "*" and o != "+" and type(l) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
+    if o != "*" and o != "+" and type(r) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
+    if o == "*" and type(l) == str and type(r) != int: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
+    if o == "*" and type(r) == str and type(l) != int: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
 
     # PEMDAS, finally
     # multiplication siblings
