@@ -2,6 +2,7 @@ RESERVED = ["out", "assign", "const", "true", "false", "null", "delete", "int", 
 OPERATORS = ["==", "!=", "<=", ">=", "<", ">"]
 MEMORY = {}
 CONSTANTS = set()
+UNINIT_CONSTANTS = set()
 SEPARATORS = [" ", ";", "\n"]
 COMMENT_FLAGS = ["$", "#", "~"]
 STRING_FLAGS = ['"']

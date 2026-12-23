@@ -1,7 +1,9 @@
 from utilities.shared import INSTS
 from utilities.functions import assign, out, const, delete, typeconverter
 from interpreter.lexer import gettokens
-from utilities.errors import DarcUndefinedFunc, DarcMissingArgument
+from utilities.errors import *
+from interpreter.evaluation import evaluate
+
 INSTS_INITIAL = {
     "assign": 
         {
@@ -93,24 +95,57 @@ INSTS_INITIAL = {
 
 INSTS.update(INSTS_INITIAL)
 
-
-
-
-
 def darc(script):
-    tokens = gettokens(script) # get the tokens
+    if type(script) == str: tokens = gettokens(script) # get the tokens
+    elif type(script) == list: tokens = script
     ptr = 0 # set up pointer
     output = "" # diy terminal?
     while ptr < len(tokens):
         pointed_token = tokens[ptr] # just what token is at the pointer's index
+        offset_ptr = ptr + 1        
         if pointed_token == "\n": ptr += 1; continue
+        if pointed_token == "if":
+            if tokens[offset_ptr] == "(":
+                offset_ptr += 1
+                condition = []
+                depth = 1
+                reached_0 = False
+                while offset_ptr < len(tokens):
+                    if tokens[offset_ptr] == "(": depth += 1
+                    elif tokens[offset_ptr] == ")": depth -= 1
+                    if depth == 0: reached_0 = True; break
+                    condition.append(tokens[offset_ptr])
+                    offset_ptr += 1
+                if not reached_0: raise DarcUnmatchedParenthesis(f"Unmatched parenthesis")
+                else:
+                    evaled = evaluate(condition)
+                    offset_ptr += 1
+                    if offset_ptr >= len(tokens): raise DarcMissingBlock(f"Missing block in if statement containing condition {condition}")
+                    if tokens[offset_ptr] != "{": raise DarcUnmatchedParenthesis(f"Opening brace expected after condition {condition}")
+                    offset_ptr += 1
+                    block = []
+                    depth = 1
+                    reached_0 = False
+                    while offset_ptr < len(tokens):
+                        if tokens[offset_ptr] == "{": depth += 1
+                        elif tokens[offset_ptr] == "}": depth -= 1
+                        if depth == 0: reached_0 = True; break
+                        block.append(tokens[offset_ptr])
+                        offset_ptr += 1
+                    if not reached_0: raise DarcUnclosedBlock(f"Unclosed block after condition {condition}")
+                    if evaled: darc(block)
+                    ptr = offset_ptr + 1
+                    continue
+
+
+
         if pointed_token not in INSTS: raise DarcUndefinedFunc(f"'{pointed_token}' was not defined at runtime") # undefined function handling
 
         instruction = INSTS[pointed_token] # get specific instruction
         optional = instruction.get("optional", [])        
         needed_args = sum(1 for k in instruction["inputs"] if k not in optional)
         args = {}
-        offset_ptr = ptr + 1
+
 
         for k in instruction["inputs"]:
             if offset_ptr >= len(tokens) or tokens[offset_ptr] == "\n":

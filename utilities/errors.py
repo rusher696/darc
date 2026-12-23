@@ -75,3 +75,17 @@ class DarcReservedName(DarcAssignment):
 
 class DarcConstantDeletion(DarcAssignment):
     pass
+
+
+
+class DarcConditions(DarcError):
+    pass
+
+class DarcUnmatchedParenthesis(DarcConditions):
+    pass
+
+class DarcMissingBlock(DarcConditions):
+    pass
+
+class DarcUnclosedBlock(DarcConditions):
+    pass

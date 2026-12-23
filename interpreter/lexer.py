@@ -60,13 +60,14 @@ def gettokens(script):
 
         full_op = ""
         if ptr < len(script): full_op = character + script[ptr]
-        if full_op in ARITH_OPS:
+        if full_op in ARITH_OPS or full_op in OPERATORS:
             if "".join(buffer) == "EOF": return tokens # repitition?
             buffer, tokens = appendtotokens(buffer, tokens)
             tokens.append(full_op)
             ptr += 1
             continue
-        elif character in ARITH_OPS:
+
+        elif character in ARITH_OPS or character in OPERATORS:
             if "".join(buffer) == "EOF": return tokens # repitition?
             buffer, tokens = appendtotokens(buffer, tokens)
             tokens.append(character)

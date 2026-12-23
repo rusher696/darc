@@ -10,18 +10,20 @@ def outformat(token):
 
 # function assignment
 def assign(k, v):
-    if k in CONSTANTS: raise DarcConstantReassignment(f"Tried reassigning constant: {k} is a constant variable")
+    if k in CONSTANTS and k not in UNINIT_CONSTANTS: raise DarcConstantReassignment(f"Tried reassigning constant: {k} is a constant variable")
     if k in RESERVED: raise DarcReservedName(f"Sorry, {k} is reserved for Darc's internal functions")
 
     if v is None: evaled = None
     else: evaled = evaluate(v)
     MEMORY[k] = evaled # just... assign it?
+    if k in UNINIT_CONSTANTS and v is not None: UNINIT_CONSTANTS.remove(k)
     return evaled
 
 def const(k, v):
     # constant assignment
     evaled = assign(k, v)
     CONSTANTS.add(k)
+    if v is None: UNINIT_CONSTANTS.add(k)
     return evaled
 
 def delete(x):

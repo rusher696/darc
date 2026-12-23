@@ -106,7 +106,7 @@ def evaluate(expression):
     
 
     for i in range(1, len(expression), 2):
-        if expression[i] not in ARITH_OPS: raise DarcUnknownOperator(f"{expression[i]} is not a valid operator")
+        if expression[i] not in ARITH_OPS and expression[i] not in OPERATORS: raise DarcUnknownOperator(f"{expression[i]} is not a valid operator")
     for i in range(0, len(expression), 2):
         expression[i] = resolve(expression[i])
 
@@ -146,9 +146,17 @@ def evaluate(expression):
 
 
 def calculate(l, o, r):
+    try:
+        if o == "==": return l == r
+        if o == "!=": return l != r
+        if o == "<=": return l <= r
+        if o == ">=": return l >= r
+        if o == "<": return l < r
+        if o == ">": return l > r
+    except TypeError: raise DarcBadOperatorArguments(f"Cannot use operator {o} on {l} and {r}")
+
     if l is None: l = 0
     if r is None: r = 0
-
 
     if o not in ARITH_OPS: raise DarcUnknownOperator(f"{o} is not a valid operator") # i love doing single-line if statements
     if (o == "/" or o == "//" or o == "%") and r == 0: raise DarcDivisionByZero("Division by zero")
@@ -158,8 +166,8 @@ def calculate(l, o, r):
 
     if o == "**" and l == 0 and r < 0: raise DarcZeroToNegativePower(f"Zero was exponentiated by {r} in '{l} {o} {r}'")
 
-    if type(l) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
-    if type(r) not in (bool, int, float): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
+    if type(l) not in (bool, int, float, str): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
+    if type(r) not in (bool, int, float, str): raise DarcBadOperatorArguments(f"{l} {o} {r} is not a valid expression.")
 
     if o != "*" and type(l) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
     if o != "*" and type(r) == str: raise DarcUnsupportedTypeArithmetic(f"Cannot preform operation {l} {o} {r}")
@@ -178,12 +186,7 @@ def calculate(l, o, r):
     # bitwise ops
     if o == "^": result = l ^ r  
     # boolean operators
-    if o == "==": result = l == r
-    if o == "!=": result = l != r
-    if o == "<=": result = l <= r
-    if o == ">=": result = l >= r
-    if o == "<": result = l < r
-    if o == ">": result = l > r
+
 
     if type(result) == complex: raise DarcComplexResult(f"'{l} {o} {r}' returned {result}")
     return result

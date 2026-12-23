@@ -40,6 +40,44 @@ out int(10.5)
 out float(10)
 out str(null)
 out bool(int(10.5)+int(15.5))
+
+# Optional arguments
+assign empty
+out empty
+const emptyConstant
+out emptyConstant
+
+# Custom output endings
+out "Hello", " "
+out "world!"
+
+# Comparison operators
+out 10==10
+out 10!=5
+out 10>5
+out 10<5
+out 10>=10
+out 10<=5
+
+# Deferred constant initialisation
+const result
+out result
+
+# Conditions & nested conditions
+if (x==10) {
+    out "Outer condition passed"
+
+    if (x>5) {
+        out "Inner condition passed"
+        assign result 100
+    }
+}
+
+if (x<5) {
+    out "This should not appear"
+}
+
+out result
 """
 
 try: print(darc.darc(script)) # run script
